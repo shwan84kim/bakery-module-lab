@@ -33,3 +33,34 @@
 | 참고 | 검사 출력 `[측정]` | Git Bash 콘솔 인코딩으로 한글이 `?`로 깨졌다. 숫자 · 통과 여부는 영향 없음. | PowerShell에서 실행하면 정상일 가능성이 크다(추측). |
 
 직접 확인하지 못한 것: 화면에서 15%로 바꿔 본 실제 동작(G1 `설정 반영 화면 5/5` 출력만 근거).
+
+---
+
+# 두 번째 리뷰 (code-review · `git diff baseline-2...fixed-2` · 커밋 `2791d1f`)
+
+결과: **두 축 모두 필수 수정 없음.** 리뷰어는 읽기만 했고 검사 명령은 돌리지 않았다. 표준 문서(`CODING_STANDARDS.md` · `CONTRIBUTING.md`)와 이슈 트래커는 저장소에 없어 `CLAUDE.md`의 앱 코드 규칙과 smell baseline 12개를 썼다. 서브에이전트는 부르지 않고 두 축을 차례로 직접 했다(섞지 않았다).
+
+## Standards
+
+| 구분 | 위치 | 내용 | 확인 |
+|---|---|---|---|
+| 필수 수정 | 없음 | 바뀐 앱 파일은 CONTRACT-2 「수정 파일」 4개뿐. 테스트 값에 맞춘 분기 · 상수 없음. `unit_price`는 어떤 가격 · 할인율에도 같은 식. | 확인 |
+| 참고 | `catalog/shop_views.py:7`, `catalog/context_processors.py:3` | possible Middle Man / 계층 어긋남. 계산과 할인율 읽기가 `templatetags/member.py`에 있고 뷰 · 컨텍스트 프로세서가 템플릿 태그 모듈에서 가져다 쓴다. 공용 모듈이 더 자연스럽지만, 수정 파일을 4개로 확정한 범위와 한 곳에 모으는 목적에는 맞다. | 확인 |
+| 참고 | `catalog/templatetags/member.py:34-36` | possible Middle Man. `member_price` 필터가 `unit_price`를 그대로 넘긴다. 필터 등록에 필요한 얇은 래퍼라 합리적. | 확인 |
+| 참고 | `catalog/shop_views.py:12-13` | possible Duplicated Code. `request.session.get("member_tier", "basic")`가 세 뷰에 반복. 이번 diff가 만든 것이 아니고 원래 코드. | 확인 |
+| 참고 | `catalog/templatetags/member.py:25-28` | `rate == 0` 단락은 일반 등급 정가(P1)에 필요하다(없으면 4,355원이 4,350원으로 깎인다). 이유를 알려 주는 주석이 없다. | 확인 |
+
+## Spec
+
+| 구분 | 스펙 문장 | 결과 | 확인 |
+|---|---|---|---|
+| 필수 수정 | 없음 | 누락 · 범위 밖 동작 · 잘못 구현된 요구 없음. | 확인 |
+| 충족 | P2 「목록 · 상세 · 장바구니 · 주문 모두 같은 값」 | 다섯 곳이 `unit_price` 하나를 거친다(목록 `product_list.html:22` · 상세 `shop_views.py:17` · 장바구니 `:63` · 주문 `:82`). | 확인 |
+| 충족 | P3 줄 금액 = 표시 단가 × 수량 | `price * quantity`, 합계는 `sum`. 3,910 × 2 = 7,820원. | 코드 읽기 |
+| 충족 | P4 · 제약 2 | 배너는 `{{ member_discount_rate }}`(`header_extra.html:11`). views · templates에 `0.9` · `10%` · `% 10` 없음(grep), `% 10`은 `member.py`에만. | 확인 |
+| 충족 | 제약 1 · 3 | 설정을 읽는 곳은 `discount_rate` 하나. `bakery/settings.py:69` 그대로. | 확인 |
+| 충족 | 제약 4 | 템플릿 변경은 배너 문구의 숫자 한 곳. `|won` 그대로, 할인율 10일 때 출력 문구 같음. | 확인 |
+| 참고 | 설정에 없는 등급 | `.get(tier, 0)`이라 할인 없음(전에는 `KeyError`). 스펙에 없는 동작이지만 `TIERS`로 제한되어 실제 화면에서는 나오지 않는다. | 코드 확인 |
+| 참고 | 할인율이 소수일 때(예: 12.5%) | 배너 문구 · `//` 계산이 어떻게 보일지 확인하지 못했다. 스펙은 정수 %만 다룬다. | 추측 |
+
+요약: Standards 필수 0건 · 참고 4건(가장 큰 것은 뷰가 `templatetags` 모듈에서 계산 함수를 가져오는 계층 어긋남), Spec 필수 0건 · 참고 1건. 조치하지 않기로 한다(수정 파일 4개로 확정한 범위 안의 선택).
