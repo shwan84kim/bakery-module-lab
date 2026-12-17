@@ -51,19 +51,19 @@
 
 | 기능 ID | 기능 | 코드(파일:함수) | 테스트(ID → 이름) | 검증 기준 번호 |
 |---|---|---|---|---|
-| F-PICKUP-001 | 규칙을 모두 지킨 예약은 받고, 예약 1건과 매장 알림 1건을 저장한다 | `reservations/views.py:reservation_new`(72-84줄) · `reservations/models.py:Reservation · Notification` · `templates/reservations/done.html` | T-PICKUP-001-FUNC-001 → test_ok_accepted_saves_one_reservation_and_one_notification | OK |
-| F-PICKUP-002 | 거절하면 아무것도 저장하지 않는다 | `reservations/views.py:reservation_new`(72-75줄) | T-PICKUP-002-FUNC-001 → test_nosave_rejections_store_nothing<br>T-PICKUP-002-FUNC-002 → test_nosave_over_limit_keeps_only_the_earlier_reservation | NOSAVE |
+| F-PICKUP-001 | 규칙을 모두 지킨 예약은 받고, 예약 1건과 매장 알림 1건을 저장한다 | `reservations/views.py:reservation_new`(76-88줄) · `reservations/models.py:Reservation · Notification` · `templates/reservations/done.html` | T-PICKUP-001-FUNC-001 → test_ok_accepted_saves_one_reservation_and_one_notification | OK |
+| F-PICKUP-002 | 거절하면 아무것도 저장하지 않는다 | `reservations/views.py:reservation_new`(76-79줄) | T-PICKUP-002-FUNC-001 → test_nosave_rejections_store_nothing<br>T-PICKUP-002-FUNC-002 → test_nosave_over_limit_keeps_only_the_earlier_reservation | NOSAVE |
 | F-PICKUP-003 | 휴무가 아닌 요일(화~토)은 받는다 | `reservations/views.py:reservation_new`(51-52줄) · `reservations/models.py:PickupSetting.closed_weekday` | T-PICKUP-003-FUNC-001 → test_rp1_tuesday_to_saturday_accepted | RP1 |
 | F-PICKUP-004 | 픽업 시각은 영업시간 안, 마감 30분 전까지만 받는다 | `reservations/views.py:reservation_new`(54-59줄) | T-PICKUP-004-FUNC-001 → test_rp2_boundaries<br>T-PICKUP-004-FUNC-002 → test_rp2_message_uses_the_store_hours | RP2 |
 | F-PICKUP-005 | 픽업은 지금부터 2시간 뒤부터 받는다 | `reservations/views.py:reservation_new`(60-61줄) | T-PICKUP-005-FUNC-001 → test_rp3_two_hours_boundary | RP3 |
 | F-PICKUP-006 | 픽업 날짜는 오늘부터 7일 이내만 받는다 | `reservations/views.py:reservation_new`(49-50줄) | T-PICKUP-006-FUNC-001 → test_rp4_seven_day_boundary | RP4 |
 | F-PICKUP-007 | 한 번에 1~10개만 받는다 | `reservations/views.py:reservation_new`(47-48줄) | T-PICKUP-007-FUNC-001 → test_rp5_quantity_boundaries | RP5 |
-| F-PICKUP-008 | 같은 시각에 몰린 예약이 하루 한도를 넘으면 남은 수량을 안내하고 거절한다 | `reservations/views.py:reservation_new`(62-70줄) · `reservations/models.py:DailyCapacity` | T-PICKUP-008-FUNC-001 → test_rp6_same_time_over_limit_rejected_exact_fill_accepted<br>T-PICKUP-008-FUNC-002 → test_rp6_default_limit_20_without_capacity_row | RP6 |
-| F-PICKUP-009 | 한도는 같은 매장 · 같은 상품의 예약만 센다 | `reservations/views.py:reservation_new`(65-68줄) | T-PICKUP-009-FUNC-001 → test_scope_other_product_and_other_store_not_counted<br>T-PICKUP-009-FUNC-002 → test_scope_capacity_row_of_other_store_not_used | SCOPE |
-| F-PICKUP-010 | 다른 날의 예약은 세지 않는다 | `reservations/views.py:reservation_new`(65-68줄) | T-PICKUP-010-FUNC-001 → test_day_other_days_not_counted | DAY |
-| F-PICKUP-011 | 여러 규칙을 함께 어기면 우선순위가 가장 높은 안내 하나만 보인다 | `reservations/views.py:reservation_new`(47 → 49 → 51 → 58 → 60 → 69줄의 if/elif 순서) | T-PICKUP-011-FUNC-001 → test_prio_highest_priority_message_only | PRIO |
+| F-PICKUP-008 | 같은 시각에 몰린 예약이 하루 한도를 넘으면 남은 수량을 안내하고 거절한다 | `reservations/views.py:reservation_new`(62-74줄) · `reservations/models.py:DailyCapacity` | T-PICKUP-008-FUNC-001 → test_rp6_same_time_over_limit_rejected_exact_fill_accepted<br>T-PICKUP-008-FUNC-002 → test_rp6_default_limit_20_without_capacity_row | RP6 |
+| F-PICKUP-009 | 한도는 같은 매장 · 같은 상품의 예약만 센다 | `reservations/views.py:reservation_new`(65-72줄) | T-PICKUP-009-FUNC-001 → test_scope_other_product_and_other_store_not_counted<br>T-PICKUP-009-FUNC-002 → test_scope_capacity_row_of_other_store_not_used | SCOPE |
+| F-PICKUP-010 | 다른 날의 예약은 세지 않는다 | `reservations/views.py:reservation_new`(65-72줄) | T-PICKUP-010-FUNC-001 → test_day_other_days_not_counted | DAY |
+| F-PICKUP-011 | 여러 규칙을 함께 어기면 우선순위가 가장 높은 안내 하나만 보인다 | `reservations/views.py:reservation_new`(47 → 49 → 51 → 58 → 60 → 73줄의 if/elif 순서) | T-PICKUP-011-FUNC-001 → test_prio_highest_priority_message_only | PRIO |
 | F-PICKUP-012 | 휴무 요일에는 거절하고, 휴무가 아닌 요일에는 받는다 | `reservations/views.py:reservation_new`(51-52줄) · `reservations/models.py:PickupSetting.closed_weekday` | T-PICKUP-012-REG-001 → test_c1_monday_rejected_sunday_accepted<br>T-PICKUP-012-REG-002 → test_c1_other_stores_closed_weekdays<br>T-PICKUP-012-REG-003 → test_c1_closed_message_comes_before_hours_and_limit | C1 |
-| F-PICKUP-013 | 하루 한도는 시각이 달라도 그날 합계로 센다 | `reservations/views.py:reservation_new`(65-68줄) | T-PICKUP-013-REG-001 → test_c2_limit_counts_the_whole_day<br>T-PICKUP-013-REG-002 → test_c2_other_store_same_day_not_counted | C2 |
+| F-PICKUP-013 | 하루 한도는 시각이 달라도 그날 합계로 센다 | `reservations/views.py:reservation_new`(65-72줄) | T-PICKUP-013-REG-001 → test_c2_limit_counts_the_whole_day<br>T-PICKUP-013-REG-002 → test_c2_other_store_same_day_not_counted | C2 |
 
 - 주의: `notes/keep-3.md`의 `F-PICKUP-NNN`(예: RP1 = 008 · NOSAVE = 011 · C1 = 012 · 013 · C2 = 014)은 체크리스트를 쓸 때 담당이 붙인 임시 번호라 이 표와 다르다. 이 표가 「이름 규칙」(CONTRACT 표 순서)대로다. `keep-3.md`와 `keep-2.md`의 ID 줄은 ID를 맞추는 요청에서 이 표에 맞춘다.
 
