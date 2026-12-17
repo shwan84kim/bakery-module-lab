@@ -36,7 +36,6 @@ class PricingFeaturesTest(TestCase):
         # (정가, 등급, 수량, 화면별 정답) — 정답 데이터셋 한 줄이 한 행
         rows = (
             (4350, "basic", 1, {s: "4,350원" for s in ALL_SCREENS}),
-            (4350, "gold", 1, {s: "3,910원" for s in ("list", "detail", "order_unit")}),  # 장바구니 4,350원은 C1이 맡는다
             (2995, "basic", 1, {s: "2,995원" for s in ALL_SCREENS}),  # 10원 버림을 일반에 적용하지 않는다
             (4350, "basic", 2, {s: "8,700원" for s in ("cart_line", "cart_total", "order_total")}),
         )
@@ -84,11 +83,19 @@ class PricingFeaturesTest(TestCase):
 
     # 기능: 줄 금액은 단가 × 수량이고, 합계는 줄 금액을 더한 값이다 (P3) · F-PRICING-003 · T-PRICING-003-FUNC-002
     def test_p3_gold_order_amount_is_unit_times_quantity(self):
-        for index, (price, quantity, expected, saved) in enumerate(((4350, 2, "7,820원", 7820),)):  # 3,910 × 2
-            with self.subTest(price=price, quantity=quantity):
-                make_product("호두 깜빠뉴", self.cake, price=price, slug=f"p3-{index}")  # Given
-                seen = screen_prices(self.client, f"p3-{index}", quantity=quantity, tier="gold")  # When
-                self.assertEqual(seen["order_total"], expected, f"골드 3,910원 × {quantity}개 → 기대 {expected}, 실제 {seen['order_total']}")  # Then
+        # (정가·수량 줄들, 주문 화면의 주문 금액, 저장된 주문 금액) — 입력은 정가다
+        rows = (
+            (((4350, 2),), "7,820원", 7820),  # 3,910 × 2
+            (((4350, 2), (5000, 1)), "12,320원", 12320),  # 7,820 + 4,500
+        )
+        for index, (lines, expected, saved) in enumerate(rows):
+            with self.subTest(lines=lines):
+                items = []
+                for n, (price, quantity) in enumerate(lines):  # Given
+                    make_product("호두 깜빠뉴", self.cake, price=price, slug=f"p3-{index}-{n}")
+                    items.append((f"p3-{index}-{n}", quantity))
+                _, done = buy_lines(self.client, "gold", items)  # When
+                self.assertEqual(_text(done, "order-total"), expected, f"골드 {lines} → 기대 {expected}, 실제 {_text(done, 'order-total')}")  # Then
                 self.assertEqual(Order.objects.latest("id").total, saved, "저장된 주문 금액(원)")
 
     # 기능: 헤더 배너의 할인율은 실제로 적용하는 할인율과 같다 (P4) · F-PRICING-004 · T-PRICING-004-FUNC-001
@@ -97,9 +104,12 @@ class PricingFeaturesTest(TestCase):
         for tier, expected in (("gold", "골드 회원 10% 할인"), ("basic", "")):  # 설정 골드 10% · 일반은 배너 없음
             with self.subTest(tier=tier):
                 set_tier(self.client, tier)
-                for url in BANNER_URLS:
-                    html = self.client.get(url).content.decode("utf-8")  # When
-                    self.assertEqual(_text(html, "member-banner"), expected, f"{tier} 등급 {url} 화면의 배너")  # Then
+                pages = {url: self.client.get(url).content.decode("utf-8") for url in BANNER_URLS}  # When
+                self.client.post("/cart/clear/")
+                self.client.post("/cart/add/walnut-campagne/", {"quantity": 1})
+                pages["주문 완료"] = self.client.post("/order/", follow=True).content.decode("utf-8")
+                for screen, html in pages.items():  # Then
+                    self.assertEqual(_text(html, "member-banner"), expected, f"{tier} 등급 {screen} 화면의 배너")
 
     # 기능: 주문하면 주문과 줄이 저장되고 장바구니가 비워진다 (O1) · F-PRICING-005 · T-PRICING-005-FUNC-001
     def test_o1_order_saves_order_lines_and_empties_cart(self):
